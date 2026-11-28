@@ -8,6 +8,8 @@ import {
   minutesToTime,
 } from "@/lib/time";
 
+export type TelegramBotRole = "client" | "admin";
+
 export interface TelegramInlineKeyboardMarkup {
   inline_keyboard: Array<
     Array<{ text: string; callback_data?: string; url?: string }>
@@ -21,12 +23,27 @@ export function escapeHtml(text: string): string {
     .replaceAll(">", "&gt;");
 }
 
+function resolveBotToken(role: TelegramBotRole): string | undefined {
+  if (role === "admin") {
+    return process.env.TELEGRAM_ADMIN_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
+  }
+  return process.env.TELEGRAM_BOT_TOKEN;
+}
+
 export function getTelegramBotUsername(): string {
   return process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "afina_beauty_bot";
 }
 
+export function getAdminTelegramBotUsername(): string {
+  return process.env.TELEGRAM_ADMIN_BOT_USERNAME || "afina_beauty_admin_bot";
+}
+
 export function isTelegramConfigured(): boolean {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN);
+}
+
+export function isAdminTelegramConfigured(): boolean {
+  return Boolean(process.env.TELEGRAM_ADMIN_BOT_TOKEN);
 }
 
 export function getTelegramDeepLink(publicToken: string): string {
@@ -38,6 +55,7 @@ export function getAdminBindToken(): string | null {
   const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
   const key =
     process.env.SESSION_SECRET ||
+    process.env.TELEGRAM_ADMIN_WEBHOOK_SECRET ||
     process.env.TELEGRAM_WEBHOOK_SECRET ||
     (!isProd ? "afina-local-bind" : "");
   if (!key) return null;
@@ -51,7 +69,7 @@ export function getAdminBindToken(): string | null {
 export function getAdminBindDeepLink(): string | null {
   const token = getAdminBindToken();
   if (!token) return null;
-  const username = getTelegramBotUsername().replace(/^@/, "");
+  const username = getAdminTelegramBotUsername().replace(/^@/, "");
   return `https://t.me/${username}?start=admin_${encodeURIComponent(token)}`;
 }
 
@@ -74,8 +92,9 @@ export async function sendTelegramRawMessage(
   chatId: string,
   htmlText: string,
   replyMarkup?: TelegramInlineKeyboardMarkup,
+  role: TelegramBotRole = "client",
 ): Promise<{ ok: boolean; status: "sent" | "simulated_local" | "failed"; error?: string }> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const token = resolveBotToken(role);
   if (!token) {
     return { ok: true, status: "simulated_local" };
   }
@@ -112,8 +131,9 @@ export async function editTelegramMessageText(
   messageId: number,
   htmlText: string,
   replyMarkup?: TelegramInlineKeyboardMarkup,
+  role: TelegramBotRole = "admin",
 ): Promise<{ ok: boolean; error?: string }> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const token = resolveBotToken(role);
   if (!token) return { ok: true };
 
   try {
@@ -146,8 +166,9 @@ export async function answerTelegramCallbackQuery(
   callbackQueryId: string,
   text?: string,
   showAlert = false,
+  role: TelegramBotRole = "admin",
 ): Promise<void> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const token = resolveBotToken(role);
   if (!token) return;
 
   try {
@@ -221,7 +242,7 @@ export async function notifyAdminNewBooking(
 
   const results = await Promise.all(
     chatIds.map(async (chatId) => {
-      const res = await sendTelegramRawMessage(chatId, html, keyboard);
+      const res = await sendTelegramRawMessage(chatId, html, keyboard, "admin");
       await dbRepo.addNotificationLog({
         bookingId: booking.id,
         chatId,
@@ -256,12 +277,12 @@ export async function sendAdminTestMessage(settings: StudioSettings): Promise<{
   chatIds: string[];
   error?: string;
 }> {
-  if (!isTelegramConfigured()) {
+  if (!resolveBotToken("admin")) {
     return {
       ok: false,
       sentCount: 0,
       chatIds: [],
-      error: "TELEGRAM_BOT_TOKEN не задан в переменных окружения",
+      error: "TELEGRAM_ADMIN_BOT_TOKEN не задан в переменных окружения",
     };
   }
 
@@ -271,21 +292,25 @@ export async function sendAdminTestMessage(settings: StudioSettings): Promise<{
       ok: false,
       sentCount: 0,
       chatIds: [],
-      error: "Сначала укажите Chat ID администратора или нажмите «Подключить мой Telegram»",
+      error: `Сначала укажите Chat ID администратора или нажмите «Подключить @${getAdminTelegramBotUsername()}»`,
     };
   }
 
   const html = [
     `🔔 <b>Тестовое уведомление — ${escapeHtml(settings.studioName)}</b>`,
     "",
-    "Связь с ботом работает исправно. Все новые заявки с сайта будут приходить в этот чат с кнопками подтверждения.",
+    "Связь с ботом подтверждения работает исправно. Новые заявки с сайта будут приходить сюда с кнопками «Подтвердить» и «Отменить».",
   ].join("\n");
 
   const results = await Promise.all(
-    chatIds.map((chatId) => sendTelegramRawMessage(chatId, html)),
+    chatIds.map((chatId) => sendTelegramRawMessage(chatId, html, undefined, "admin")),
   );
   const sentCount = results.filter((r) => r.ok && r.status === "sent").length;
-  const firstError = results.find((r) => !r.ok)?.error;
+  const rawError = results.find((r) => !r.ok)?.error;
+  const firstError =
+    rawError && rawError.includes("403")
+      ? `${rawError} — откройте @${getAdminTelegramBotUsername()} и нажмите Start`
+      : rawError;
 
   return {
     ok: sentCount > 0,
@@ -307,6 +332,8 @@ async function dispatchAndLog(params: {
   const res = await sendTelegramRawMessage(
     params.booking.telegramChatId,
     params.messageHtml,
+    undefined,
+    "client",
   );
 
   await dbRepo.addNotificationLog({

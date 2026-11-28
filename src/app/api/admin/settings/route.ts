@@ -11,7 +11,9 @@ import {
 } from "@/lib/security";
 import {
   getAdminBindDeepLink,
+  getAdminTelegramBotUsername,
   getTelegramBotUsername,
+  isAdminTelegramConfigured,
   isTelegramConfigured,
   resolveAdminChatIds,
 } from "@/lib/telegram";
@@ -65,8 +67,10 @@ export async function GET() {
   return apiOk({
     settings,
     telegramMeta: {
-      botConfigured: isTelegramConfigured(),
-      botUsername: getTelegramBotUsername(),
+      clientBotConfigured: isTelegramConfigured(),
+      clientBotUsername: getTelegramBotUsername(),
+      adminBotConfigured: isAdminTelegramConfigured(),
+      adminBotUsername: getAdminTelegramBotUsername(),
       resolvedAdminChatIds: resolveAdminChatIds(settings),
       adminBindDeepLink: getAdminBindDeepLink(),
     },
@@ -95,8 +99,10 @@ export async function PATCH(request: Request) {
   return apiOk({
     settings,
     telegramMeta: {
-      botConfigured: isTelegramConfigured(),
-      botUsername: getTelegramBotUsername(),
+      clientBotConfigured: isTelegramConfigured(),
+      clientBotUsername: getTelegramBotUsername(),
+      adminBotConfigured: isAdminTelegramConfigured(),
+      adminBotUsername: getAdminTelegramBotUsername(),
       resolvedAdminChatIds: resolveAdminChatIds(settings),
       adminBindDeepLink: getAdminBindDeepLink(),
     },

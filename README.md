@@ -9,9 +9,9 @@
   - **Desktop Editorial (`>= 1024px`)**: журнальный лендинг с парящей капсульной шапкой, гибридным двухколоночным спа-меню, портретными карточками мастеров, галереей с свайп-лайтбоксом, отзывами и боковым дровером записи с глубиной экрана.
 - **4-шаговая онлайн-запись без регистрации**:
   - Предвыбор услуги или мастера с любой карточки, расчёт свободных окон с учётом графиков, перерывов и пересечений, скидка −15% на первый визит и живой билет визита.
-- **Интеграция с Telegram-ботом**:
-  - Мгновенная отправка новых заявок администратору с инлайн-кнопками **«Подтвердить» / «Отменить»**.
-  - Персональная deep-link привязка для клиента и автоматические напоминания за **24 ч, 8 ч и 2 ч** до визита через Vercel Schedules (`/api/cron/reminders`).
+- **Раздельная интеграция с двумя Telegram-ботами**:
+  - **Бот администратора (`TELEGRAM_ADMIN_BOT_TOKEN`)**: мгновенная отправка новых заявок с инлайн-кнопками **«Подтвердить» / «Отменить»** (`/api/telegram/admin-webhook`).
+  - **Клиентский бот (`TELEGRAM_BOT_TOKEN`)**: персональная deep-link привязка, статус записи и автоматические напоминания за **24 ч, 8 ч и 2 ч** до визита через Vercel Schedules (`/api/cron/reminders`, `/api/telegram/webhook`).
 - **Панель управления (`/admin`)**:
   - Дашборд, входящие заявки, история визитов, база клиентов, финансовая аналитика, управление мастерами/услугами/графиками и настройки студии.
 
@@ -50,14 +50,18 @@
 | `ADMIN_LOGIN` | Логин администратора (например, `admin`) |
 | `ADMIN_PASSWORD_HASH` | Хеш пароля формата `saltHex:hashHex` (`npm run admin:hash`) |
 | `SESSION_SECRET` | Случайная строка от 32 символов для подписи JWT-сессий |
-| `TELEGRAM_BOT_TOKEN` | Токен бота от `@BotFather` |
-| `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Username бота без `@` (например, `afina_beauty_bot`) |
-| `TELEGRAM_WEBHOOK_SECRET` | Секретный токен для заголовка `x-telegram-bot-api-secret-token` |
+| `TELEGRAM_BOT_TOKEN` | Токен клиентского бота (напоминания и статус записи) |
+| `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Username клиентского бота без `@` (например, `afina_beauty_bot`) |
+| `TELEGRAM_WEBHOOK_SECRET` | Секретный токен webhook клиентского бота |
+| `TELEGRAM_ADMIN_BOT_TOKEN` | Токен бота администратора (новые заявки и подтверждение) |
+| `TELEGRAM_ADMIN_BOT_USERNAME` | Username бота администратора без `@` (например, `afina_beauty_admin_bot`) |
+| `TELEGRAM_ADMIN_WEBHOOK_SECRET` | Секретный токен webhook бота администратора |
 | `TELEGRAM_ADMIN_CHAT_ID` | ID чата или группы Telegram для получения заявок (через запятую) |
 | `CRON_SECRET` | Секрет для запуска расписания напоминаний `/api/cron/reminders` |
 | `DATABASE_URL` | *(Опционально)* Строка подключения к Neon Postgres; без неё работает встроенное хранилище |
 
-После деплоя зарегистрируйте webhook Telegram:
+После деплоя зарегистрируйте webhook для обоих ботов:
 ```text
 https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=https://<ВАШ-ДОМЕН>/api/telegram/webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>
+https://api.telegram.org/bot<TELEGRAM_ADMIN_BOT_TOKEN>/setWebhook?url=https://<ВАШ-ДОМЕН>/api/telegram/admin-webhook&secret_token=<TELEGRAM_ADMIN_WEBHOOK_SECRET>
 ```

@@ -6,8 +6,10 @@ import { BellRing, Check, ExternalLink, Loader2, Send } from "lucide-react";
 import type { NotificationLog, StudioSettings } from "@/lib/db/types";
 
 interface TelegramMeta {
-  botConfigured: boolean;
-  botUsername: string;
+  clientBotConfigured: boolean;
+  clientBotUsername: string;
+  adminBotConfigured: boolean;
+  adminBotUsername: string;
   resolvedAdminChatIds: string[];
   adminBindDeepLink: string | null;
 }
@@ -313,34 +315,52 @@ export function StudioSettingsForm() {
       {/* Telegram Bot Connection & Diagnostics */}
       <div className="space-y-4 rounded-[24px] border border-ink/8 bg-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-serif text-[20px] font-medium text-ink">
-                Telegram-бот заявок и напоминаний
+                Telegram-боты студии
               </h3>
               {telegramMeta && (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    telegramMeta.botConfigured
-                      ? "bg-success-soft text-success"
-                      : "bg-warning-soft text-warning"
-                  }`}
-                >
+                <>
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      telegramMeta.botConfigured ? "bg-success" : "bg-warning"
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      telegramMeta.adminBotConfigured
+                        ? "bg-success-soft text-success"
+                        : "bg-warning-soft text-warning"
                     }`}
-                  />
-                  {telegramMeta.botConfigured
-                    ? `@${telegramMeta.botUsername} · Активен`
-                    : "Токен не задан"}
-                </span>
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        telegramMeta.adminBotConfigured ? "bg-success" : "bg-warning"
+                      }`}
+                    />
+                    {telegramMeta.adminBotConfigured
+                      ? `Заявки: @${telegramMeta.adminBotUsername}`
+                      : "Бот заявок не задан"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      telegramMeta.clientBotConfigured
+                        ? "bg-success-soft text-success"
+                        : "bg-warning-soft text-warning"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        telegramMeta.clientBotConfigured ? "bg-success" : "bg-warning"
+                      }`}
+                    />
+                    {telegramMeta.clientBotConfigured
+                      ? `Напоминания: @${telegramMeta.clientBotUsername}`
+                      : "Бот напоминаний не задан"}
+                  </span>
+                </>
               )}
             </div>
             <p className="text-[12px] text-taupe">
               {telegramMeta && telegramMeta.resolvedAdminChatIds.length > 0
-                ? `Заявки отправляются в чаты: ${telegramMeta.resolvedAdminChatIds.join(", ")}`
-                : "Подключите свой Telegram в 1 клик или укажите Chat ID в поле выше."}
+                ? `Заявки на подтверждение приходят в чаты: ${telegramMeta.resolvedAdminChatIds.join(", ")}`
+                : "Подключите админ-бота в 1 клик или укажите Chat ID в поле выше."}
             </p>
           </div>
 
@@ -353,7 +373,7 @@ export function StudioSettingsForm() {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#229ED9] px-4 text-[12px] font-semibold text-white transition-all hover:brightness-95 active:scale-[0.98]"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Подключить мой Telegram</span>
+                <span>Подключить @{telegramMeta.adminBotUsername}</span>
                 <ExternalLink className="h-3 w-3 opacity-80" />
               </a>
             )}
