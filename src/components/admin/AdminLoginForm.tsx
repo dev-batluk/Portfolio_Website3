@@ -7,8 +7,8 @@ import { BrandLogo } from "@/components/client/BrandLogo";
 
 export function AdminLoginForm() {
   const router = useRouter();
-  const [login, setLogin] = useState("");
-  const [password, setPassword] = useState("");
+  const [login, setLogin] = useState("admin");
+  const [password, setPassword] = useState("admin");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -72,7 +72,7 @@ export function AdminLoginForm() {
               required
               value={login}
               onChange={(e) => setLogin(e.target.value)}
-              placeholder="Введите логин"
+              placeholder="admin"
               className="h-12 w-full rounded-xl border border-ink/12 bg-ivory px-4 text-[14px] text-ink focus:border-rose-deep focus:bg-surface focus:outline-none"
             />
           </div>
@@ -119,9 +119,24 @@ export function AdminLoginForm() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-[11px] leading-relaxed text-taupe">
-          Доступ защищён шифрованием сессии и scrypt-хешированием пароля.
-        </p>
+        <div className="mt-5 rounded-2xl border border-rose/25 bg-linen/70 p-3.5 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-rose-deep">
+            Демо-доступ для ознакомления
+          </p>
+          <p className="mt-1.5 text-[13px] font-medium text-ink">
+            Логин:{" "}
+            <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[12px]">
+              admin
+            </code>{" "}
+            · Пароль:{" "}
+            <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[12px]">
+              admin
+            </code>
+          </p>
+          <p className="mt-1 text-[11px] text-taupe">
+            Поля уже заполнены — просто нажмите «Войти»
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -48,7 +48,7 @@
 | Переменная | Назначение |
 | --- | --- |
 | `ADMIN_LOGIN` | Логин администратора (например, `admin`) |
-| `ADMIN_PASSWORD_HASH` | Хеш пароля формата `saltHex:hashHex` (`npm run admin:hash`) |
+| `ADMIN_PASSWORD_HASH` | *(Опционально)* Хеш пароля `saltHex:hashHex` (`npm run admin:hash`); без него работает демо-вход `admin / admin` |
 | `SESSION_SECRET` | Случайная строка от 32 символов для подписи JWT-сессий |
 | `TELEGRAM_BOT_TOKEN` | Токен клиентского бота (напоминания и статус записи) |
 | `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Username клиентского бота без `@` (например, `afina_beauty_bot`) |
