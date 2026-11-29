@@ -565,8 +565,9 @@ export function MastersManager({ services, onChanged }: MastersManagerProps) {
                       <div className="flex items-center gap-1.5 text-[12px] tabular-nums">
                         <input
                           type="number"
+                          inputMode="numeric"
                           min={0}
-                          step={100}
+                          step={1}
                           value={entry.price}
                           onChange={(e) =>
                             setDraftServices({
@@ -582,8 +583,9 @@ export function MastersManager({ services, onChanged }: MastersManagerProps) {
                         <span className="text-taupe">₽</span>
                         <input
                           type="number"
+                          inputMode="numeric"
                           min={15}
-                          step={15}
+                          step={1}
                           value={entry.durationMinutes}
                           onChange={(e) =>
                             setDraftServices({

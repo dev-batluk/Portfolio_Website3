@@ -13,6 +13,7 @@ import {
   escapeHtml,
   formatAdminBookingSummaryHtml,
   getAdminBindToken,
+  getAdminPanelKeyboard,
   notifyBookingCancelled,
   notifyBookingConfirmed,
   parseChatIdList,
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
           chatId,
           cb.message.message_id,
           summaryHtml,
-          { inline_keyboard: [] },
+          getAdminPanelKeyboard(),
           "admin",
         );
       }
@@ -146,7 +147,7 @@ export async function POST(request: Request) {
         chatId,
         cb.message.message_id,
         summaryHtml,
-        { inline_keyboard: [] },
+        getAdminPanelKeyboard(),
         "admin",
       );
     }
@@ -161,6 +162,20 @@ export async function POST(request: Request) {
 
   const chatId = String(message.chat.id);
   const text = message.text.trim();
+
+  if (/^\/(?:admin|panel)(?:@\w+)?(?:\s|$)/i.test(text)) {
+    await sendTelegramRawMessage(
+      chatId,
+      [
+        `⚙️ <b>Админ-панель — ${escapeHtml(settings.studioName)}</b>`,
+        "",
+        "Нажмите кнопку ниже, чтобы открыть панель управления записями, мастерами и аналитикой.",
+      ].join("\n"),
+      getAdminPanelKeyboard(),
+      "admin",
+    );
+    return apiOk({ handled: true, command: "admin" });
+  }
 
   if (text.startsWith("/start")) {
     const parts = text.split(/\s+/);
@@ -185,7 +200,7 @@ export async function POST(request: Request) {
             `Ваш Chat ID: <code>${escapeHtml(chatId)}</code>`,
             "Новые заявки с сайта будут приходить в этот чат с кнопками «Подтвердить» и «Отменить».",
           ].join("\n"),
-          undefined,
+          getAdminPanelKeyboard(),
           "admin",
         );
         return apiOk({ handled: true, adminBound: true, chatId });
@@ -209,7 +224,7 @@ export async function POST(request: Request) {
         `Ваш Chat ID: <code>${escapeHtml(chatId)}</code>`,
         "Для привязки откройте ссылку «Подключить» в админ-панели или укажите этот ID в разделе «Реквизиты студии».",
       ].join("\n"),
-      undefined,
+      getAdminPanelKeyboard(),
       "admin",
     );
     return apiOk({ handled: true, adminBound: false });

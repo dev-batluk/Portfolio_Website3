@@ -121,8 +121,9 @@ export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
           </label>
           <input
             type="number"
+            inputMode="numeric"
             min={0}
-            step={100}
+            step={1}
             required
             placeholder="4500"
             value={basePrice}
@@ -137,8 +138,9 @@ export function ServicesManager({ services, onChanged }: ServicesManagerProps) {
           </label>
           <input
             type="number"
+            inputMode="numeric"
             min={15}
-            step={15}
+            step={1}
             required
             placeholder="60"
             value={baseDuration}

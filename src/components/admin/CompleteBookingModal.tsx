@@ -121,8 +121,9 @@ export function CompleteBookingModal({
                 <input
                   id="final-price-input"
                   type="number"
+                  inputMode="numeric"
                   min={0}
-                  step={50}
+                  step={1}
                   required
                   value={priceStr}
                   onChange={(e) => setPriceStr(e.target.value)}

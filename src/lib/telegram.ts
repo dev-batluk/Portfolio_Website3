@@ -38,6 +38,33 @@ export function getAdminTelegramBotUsername(): string {
   return process.env.TELEGRAM_ADMIN_BOT_USERNAME || "afina_beauty_admin_bot";
 }
 
+const FALLBACK_PUBLIC_ORIGIN = "https://afina-portfolio.vercel.app";
+
+export function getAdminPanelUrl(): string {
+  const candidates = [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+  ];
+  for (const raw of candidates) {
+    const trimmed = raw?.trim().replace(/\/+$/, "");
+    if (trimmed && /^https:\/\/[^/\s]+/i.test(trimmed)) {
+      return `${trimmed}/admin`;
+    }
+  }
+  return `${FALLBACK_PUBLIC_ORIGIN}/admin`;
+}
+
+export function getAdminPanelKeyboard(): TelegramInlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [{ text: "⚙️ Открыть админ-панель", url: getAdminPanelUrl() }],
+    ],
+  };
+}
+
 export function isTelegramConfigured(): boolean {
   return Boolean(process.env.TELEGRAM_BOT_TOKEN);
 }
@@ -237,6 +264,7 @@ export async function notifyAdminNewBooking(
         { text: "✅ Подтвердить", callback_data: `bk:confirm:${booking.id}` },
         { text: "❌ Отменить", callback_data: `bk:cancel:${booking.id}` },
       ],
+      [{ text: "⚙️ Открыть админ-панель", url: getAdminPanelUrl() }],
     ],
   };
 
@@ -303,7 +331,9 @@ export async function sendAdminTestMessage(settings: StudioSettings): Promise<{
   ].join("\n");
 
   const results = await Promise.all(
-    chatIds.map((chatId) => sendTelegramRawMessage(chatId, html, undefined, "admin")),
+    chatIds.map((chatId) =>
+      sendTelegramRawMessage(chatId, html, getAdminPanelKeyboard(), "admin"),
+    ),
   );
   const sentCount = results.filter((r) => r.ok && r.status === "sent").length;
   const rawError = results.find((r) => !r.ok)?.error;

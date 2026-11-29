@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
@@ -354,17 +360,140 @@ export function ReviewsSection({
   omitIds = false,
 }: ReviewsSectionProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [pageIdx, setPageIdx] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [maxIndex, setMaxIndex] = useState(() => Math.max(0, reviews.length - 1));
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStateRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startX: number;
+    startScrollLeft: number;
+  }>({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startScrollLeft: 0,
+  });
   const handleSpotlight = usePointerSpotlight();
 
-  const scrollByDir = (dir: number) => {
+  const getStopOffsets = useCallback((el: HTMLDivElement): number[] => {
+    const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-review-card]"));
+    if (cards.length === 0) return [0];
+
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (maxScroll <= 4) return [0];
+
+    const baseLeft = cards[0]!.offsetLeft;
+    const stops: number[] = [];
+    for (const card of cards) {
+      const offset = Math.max(0, card.offsetLeft - baseLeft);
+      if (offset < maxScroll - 12) {
+        stops.push(offset);
+      } else {
+        stops.push(maxScroll);
+        break;
+      }
+    }
+    return stops.length > 0 ? stops : [0];
+  }, []);
+
+  const syncScrollPosition = useCallback(() => {
     const el = trackRef.current;
     if (!el) return;
-    const step = Math.max(300, Math.round(el.clientWidth * 0.85));
-    el.scrollBy({ left: dir * step, behavior: "smooth" });
-    setPageIdx((prev) =>
-      Math.max(0, Math.min(reviews.length - 1, prev + dir)),
-    );
+
+    const stops = getStopOffsets(el);
+    setMaxIndex(Math.max(0, stops.length - 1));
+
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < stops.length; i += 1) {
+      const dist = Math.abs(stops[i]! - el.scrollLeft);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    }
+    setActiveIdx(closestIdx);
+  }, [getStopOffsets]);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    syncScrollPosition();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => syncScrollPosition());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [reviews.length, syncScrollPosition]);
+
+  const scrollToIndex = useCallback(
+    (nextIdx: number) => {
+      const el = trackRef.current;
+      if (!el) return;
+      const stops = getStopOffsets(el);
+      const targetIdx = Math.max(0, Math.min(stops.length - 1, nextIdx));
+      el.scrollTo({ left: stops[targetIdx] ?? 0, behavior: "smooth" });
+      setActiveIdx(targetIdx);
+    },
+    [getStopOffsets],
+  );
+
+  const stepBy = (delta: number) => {
+    scrollToIndex(activeIdx + delta);
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const el = trackRef.current;
+    if (!el) return;
+
+    dragStateRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+    };
+    el.setPointerCapture(e.pointerId);
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const el = trackRef.current;
+    if (!el) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    el.scrollLeft = dragStateRef.current.startScrollLeft - dx;
+  };
+
+  const handlePointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const el = trackRef.current;
+    const dx = e.clientX - dragStateRef.current.startX;
+    if (el && el.hasPointerCapture(e.pointerId)) {
+      el.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current.active = false;
+    dragStateRef.current.pointerId = null;
+    setIsDragging(false);
+
+    if (!el) return;
+    if (Math.abs(dx) > 40) {
+      scrollToIndex(activeIdx + (dx < 0 ? 1 : -1));
+      return;
+    }
+
+    const stops = getStopOffsets(el);
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < stops.length; i += 1) {
+      const dist = Math.abs(stops[i]! - el.scrollLeft);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    }
+    scrollToIndex(closestIdx);
   };
 
   return (
@@ -390,25 +519,31 @@ export function ReviewsSection({
           <div className="relative flex items-center gap-3">
             <button
               type="button"
-              onClick={() => scrollByDir(-1)}
-              aria-label="Предыдущие отзывы"
-              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/12 bg-surface text-ink shadow-xs transition-all hover:border-rose-deep hover:text-rose-deep active:scale-95 lg:inline-flex"
+              onClick={() => stepBy(-1)}
+              disabled={activeIdx <= 0}
+              aria-label="Предыдущий отзыв"
+              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/12 bg-surface text-ink shadow-xs transition-all hover:border-rose-deep hover:text-rose-deep active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/12 disabled:hover:text-ink lg:inline-flex"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
             <div
               ref={trackRef}
-              onScroll={(e) => {
-                const el = e.currentTarget;
-                const ratio = el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth);
-                setPageIdx(Math.round(ratio * Math.max(1, reviews.length - 1)));
-              }}
-              className="no-scrollbar flex w-full snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 touch-pan-x"
+              onScroll={syncScrollPosition}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
+              className={`no-scrollbar relative flex w-full gap-4 overflow-x-auto overscroll-x-contain pb-2 ${
+                isDragging
+                  ? "cursor-grabbing select-none snap-none"
+                  : "cursor-grab snap-x snap-mandatory"
+              }`}
             >
               {reviews.map((review) => (
                 <article
                   key={review.id}
+                  data-review-card
                   onPointerMove={handleSpotlight}
                   className="card-luxury spotlight-card relative flex w-[86%] shrink-0 snap-start flex-col justify-between rounded-[22px] border border-ink/10 bg-surface p-5 sm:w-[48%] lg:w-[calc(33.333%-11px)]"
                 >
@@ -445,33 +580,49 @@ export function ReviewsSection({
 
             <button
               type="button"
-              onClick={() => scrollByDir(1)}
-              aria-label="Следующие отзывы"
-              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/12 bg-surface text-ink shadow-xs transition-all hover:border-rose-deep hover:text-rose-deep active:scale-95 lg:inline-flex"
+              onClick={() => stepBy(1)}
+              disabled={activeIdx >= maxIndex}
+              aria-label="Следующий отзыв"
+              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/12 bg-surface text-ink shadow-xs transition-all hover:border-rose-deep hover:text-rose-deep active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/12 disabled:hover:text-ink lg:inline-flex"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5">
-            {reviews.map((r, i) => (
-              <button
-                key={r.id}
-                type="button"
-                aria-label={`Показать отзыв ${i + 1}`}
-                onClick={() => {
-                  const el = trackRef.current;
-                  if (!el) return;
-                  const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-                  const ratio = reviews.length > 1 ? i / (reviews.length - 1) : 0;
-                  el.scrollTo({ left: Math.round(maxScroll * ratio), behavior: "smooth" });
-                  setPageIdx(i);
-                }}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  pageIdx === i ? "w-6 bg-rose-deep" : "w-1.5 bg-ink/18 hover:bg-ink/35"
-                }`}
-              />
-            ))}
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => stepBy(-1)}
+              disabled={activeIdx <= 0}
+              aria-label="Предыдущий отзыв"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink/12 bg-surface text-ink transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 lg:hidden"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+
+            <div className="flex items-center justify-center gap-1.5">
+              {Array.from({ length: maxIndex + 1 }).map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Показать отзыв ${i + 1}`}
+                  onClick={() => scrollToIndex(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    activeIdx === i ? "w-6 bg-rose-deep" : "w-1.5 bg-ink/18 hover:bg-ink/35"
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => stepBy(1)}
+              disabled={activeIdx >= maxIndex}
+              aria-label="Следующий отзыв"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink/12 bg-surface text-ink transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 lg:hidden"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </ScrollReveal>
