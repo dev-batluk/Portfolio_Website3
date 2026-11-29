@@ -72,7 +72,7 @@ export function MoreTab({
     {
       id: "settings" as const,
       title: "Реквизиты студии",
-      desc: "Контакты, адрес, ИНН, Telegram-логи",
+      desc: "Контакты, адрес и юридические данные",
       icon: Building2,
     },
   ];

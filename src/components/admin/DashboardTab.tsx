@@ -7,7 +7,6 @@ import {
   Check,
   Clock,
   Phone,
-  Send,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -92,15 +91,10 @@ export function DashboardTab({ masters, onDataChanged }: DashboardTabProps) {
       });
       const json = (await res.json()) as {
         success: boolean;
-        data?: { telegramNotice?: string | null };
       };
       if (json.success) {
         if (action === "confirm") {
-          showToast(
-            json.data?.telegramNotice
-              ? "Запись подтверждена · Уведомление отправлено в Telegram"
-              : "Запись подтверждена",
-          );
+          showToast("Запись подтверждена");
         } else {
           showToast("Запись отменена");
         }
@@ -211,17 +205,9 @@ export function DashboardTab({ masters, onDataChanged }: DashboardTabProps) {
         {next ? (
           <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-serif text-[26px] font-medium leading-tight text-ink">
-                  {next.clientName}
-                </h2>
-                {next.telegramChatId && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#229ED9]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#1b7fb0]">
-                    <Send className="h-3 w-3" />
-                    ТГ подключён
-                  </span>
-                )}
-              </div>
+              <h2 className="font-serif text-[26px] font-medium leading-tight text-ink">
+                {next.clientName}
+              </h2>
               <p className="text-[14px] font-medium text-ink">
                 {next.serviceName} ·{" "}
                 <span className="text-taupe">{next.masterName}</span>

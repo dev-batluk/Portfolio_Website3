@@ -9,14 +9,6 @@ import {
   sanitizeText,
   validIanaTimezoneSchema,
 } from "@/lib/security";
-import {
-  getAdminBindDeepLink,
-  getAdminTelegramBotUsername,
-  getTelegramBotUsername,
-  isAdminTelegramConfigured,
-  isTelegramConfigured,
-  resolveAdminChatIds,
-} from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +17,6 @@ const sanitizedString = (min: number, max: number) =>
     .string()
     .transform((v) => sanitizeText(v))
     .refine((v) => v.length >= min && v.length <= max);
-
-const telegramChatIdListSchema = z
-  .string()
-  .trim()
-  .max(200)
-  .refine(
-    (val) =>
-      val === "" || /^-?\d{5,20}(\s*,\s*-?\d{5,20})*$/.test(val),
-    "Укажите числовой Chat ID (или несколько через запятую, например: 123456789, -1001234567890)",
-  );
 
 const updateSettingsSchema = z.object({
   studioName: sanitizedString(2, 100).optional(),
@@ -45,7 +27,6 @@ const updateSettingsSchema = z.object({
   address: sanitizedString(5, 200).optional(),
   mapUrl: safeHttpUrlSchema.optional(),
   workingHoursLabel: sanitizedString(3, 80).optional(),
-  telegramChannelUrl: safeOptionalHttpUrlSchema.optional(),
   whatsappUrl: safeOptionalHttpUrlSchema.optional(),
   instagramHandle: sanitizedString(0, 80).optional(),
   legalName: sanitizedString(2, 120).optional(),
@@ -56,7 +37,6 @@ const updateSettingsSchema = z.object({
   slotStepMinutes: z.number().int().min(15).max(60).optional(),
   minLeadTimeMinutes: z.number().int().min(0).max(1440).optional(),
   bufferMinutes: z.number().int().min(0).max(60).optional(),
-  telegramAdminChatId: telegramChatIdListSchema.optional(),
 });
 
 export async function GET() {
@@ -64,17 +44,7 @@ export async function GET() {
   if (!session) return apiError("UNAUTHORIZED", "Требуется авторизация", 401);
 
   const settings = await dbRepo.getSettings();
-  return apiOk({
-    settings,
-    telegramMeta: {
-      clientBotConfigured: isTelegramConfigured(),
-      clientBotUsername: getTelegramBotUsername(),
-      adminBotConfigured: isAdminTelegramConfigured(),
-      adminBotUsername: getAdminTelegramBotUsername(),
-      resolvedAdminChatIds: resolveAdminChatIds(settings),
-      adminBindDeepLink: getAdminBindDeepLink(),
-    },
-  });
+  return apiOk({ settings });
 }
 
 export async function PATCH(request: Request) {
@@ -96,15 +66,5 @@ export async function PATCH(request: Request) {
   }
 
   const settings = await dbRepo.updateSettings(parsed.data);
-  return apiOk({
-    settings,
-    telegramMeta: {
-      clientBotConfigured: isTelegramConfigured(),
-      clientBotUsername: getTelegramBotUsername(),
-      adminBotConfigured: isAdminTelegramConfigured(),
-      adminBotUsername: getAdminTelegramBotUsername(),
-      resolvedAdminChatIds: resolveAdminChatIds(settings),
-      adminBindDeepLink: getAdminBindDeepLink(),
-    },
-  });
+  return apiOk({ settings });
 }

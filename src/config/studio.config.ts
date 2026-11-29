@@ -335,7 +335,7 @@ export const STUDIO_CONFIG = {
     aboutChecks: [
       "Оригинальная космецевтика и 4 этапа стерилизации",
       "Свободный интервал между гостями — без ожидания",
-      "Фиксированный прайс и уведомления о визите в Telegram",
+      "Фиксированный прайс и удобная онлайн-запись без регистрации",
     ],
     aboutStats: [
       { value: "6+", label: "лет работы в Москве" },
@@ -370,7 +370,6 @@ export const STUDIO_CONFIG = {
     address: "г. Москва, Малая Бронная ул., 24, стр. 1 (Патриаршие пруды)",
     mapUrl: "https://yandex.ru/maps/?text=Москва%20Малая%20Бронная%2024",
     workingHoursLabel: "Ежедневно · 09:00 – 21:00",
-    telegramChannelUrl: "https://t.me/afina_beauty_studio",
     whatsappUrl: "https://wa.me/74959842618",
     instagramHandle: "@afina.beauty.studio",
     legalName: "ИП Соколова Афина Андреевна",
@@ -782,7 +781,7 @@ export const STUDIO_CONFIG = {
       masterName: "София Литвинова",
       source: "2ГИС",
       rating: 5,
-      text: "Идеально тонкое покрытие без спешки. Записалась за 30 секунд без звонков, а Telegram напомнил о визите накануне.",
+      text: "Идеально тонкое покрытие без спешки. Записалась за 30 секунд без звонков — администратор быстро подтвердила визит.",
     },
     {
       id: "rev-3",

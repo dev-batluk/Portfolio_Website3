@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
 import type { StudioSettings } from "@/lib/db/types";
 import { safeExternalHref } from "@/lib/safe-href";
 import type { LegalDocType } from "./LegalSuite";
@@ -41,10 +41,6 @@ export function ContactsSection({
   };
 
   const safeMapUrl = safeExternalHref(settings.mapUrl, "https://yandex.ru/maps/");
-  const safeTelegramUrl = safeExternalHref(
-    settings.telegramChannelUrl,
-    "https://t.me/",
-  );
 
   return (
     <section id={omitIds ? undefined : "contacts"} className="scroll-mt-24">
@@ -147,16 +143,13 @@ export function ContactsSection({
               </div>
 
               <div className="flex items-center justify-between gap-3 py-3">
-                <dt className="shrink-0 text-taupe">Telegram</dt>
+                <dt className="shrink-0 text-taupe">Email</dt>
                 <dd>
                   <a
-                    href={safeTelegramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1 font-medium text-rose-deep hover:underline"
+                    href={`mailto:${settings.email}`}
+                    className="font-medium text-rose-deep hover:underline"
                   >
-                    <span>Написать нам</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    {settings.email}
                   </a>
                 </dd>
               </div>

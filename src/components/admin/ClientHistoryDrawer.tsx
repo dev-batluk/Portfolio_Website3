@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Phone, Send, X } from "lucide-react";
+import { Phone, X } from "lucide-react";
 import type { ClientSummary } from "@/lib/db/types";
 import { formatPrice, formatRussianDate, minutesToTime } from "@/lib/time";
 
@@ -56,12 +56,6 @@ export function ClientHistoryDrawer({
                     <Phone className="h-3.5 w-3.5 text-rose-deep" />
                     {client.clientPhone}
                   </a>
-                  {client.hasTelegram && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#229ED9]/12 px-2 py-0.5 text-[11px] font-medium text-[#1b7fb0]">
-                      <Send className="h-3 w-3" />
-                      Telegram
-                    </span>
-                  )}
                 </div>
               </div>
               <button

@@ -19,7 +19,6 @@ export interface StudioSettings {
   address: string;
   mapUrl: string;
   workingHoursLabel: string;
-  telegramChannelUrl: string;
   whatsappUrl: string;
   instagramHandle: string;
   legalName: string;
@@ -31,7 +30,6 @@ export interface StudioSettings {
   slotStepMinutes: number;
   minLeadTimeMinutes: number;
   bufferMinutes: number;
-  telegramAdminChatId?: string;
 }
 
 export interface Service {
@@ -100,37 +98,12 @@ export interface Booking {
   priceNote: string | null;
   cancelReason: string | null;
   adminComment: string | null;
-  telegramChatId: string | null;
-  telegramUsername: string | null;
-  telegramLinkedAt: string | null;
   confirmedAt: string | null;
   completedAt: string | null;
   cancelledAt: string | null;
-  reminder24hSentAt: string | null;
-  reminder8hSentAt: string | null;
-  reminder2hSentAt: string | null;
   source: "web" | "admin";
   createdAt: string;
   updatedAt: string;
-}
-
-export interface NotificationLog {
-  id: string;
-  bookingId: string;
-  chatId: string | null;
-  type:
-    | "admin_new_booking"
-    | "linked"
-    | "confirmed"
-    | "rescheduled"
-    | "cancelled"
-    | "reminder_24h"
-    | "reminder_8h"
-    | "reminder_2h";
-  messagePreview: string;
-  deliveryStatus: "sent" | "simulated_local" | "failed";
-  errorText?: string;
-  createdAt: string;
 }
 
 export interface LocalDbState {
@@ -142,7 +115,6 @@ export interface LocalDbState {
   masterSchedules: MasterWeeklySchedule[];
   masterDateOverrides: MasterDateOverride[];
   bookings: Booking[];
-  notificationLogs: NotificationLog[];
 }
 
 export interface EnrichedBooking extends Booking {
@@ -163,7 +135,6 @@ export interface ClientSummary {
   cancelledVisits: number;
   totalSpent: number;
   lastVisitDate: string | null;
-  hasTelegram: boolean;
   bookings: EnrichedBooking[];
 }
 

@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  BellRing,
   Check,
   Copy,
-  Send,
   X,
 } from "lucide-react";
 import { formatPrice, formatRussianDate, minutesToTime } from "@/lib/time";
@@ -217,25 +215,10 @@ export function BookingSuccessModal({
               </p>
             </div>
 
-            {/* Prominent Telegram Bot Deep-Link CTA */}
-            <div className="mt-5 space-y-2.5">
-              <a
-                href={receipt.telegramDeepLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-luxury flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#29A8E5] to-[#1F93CB] px-5 text-[14px] font-semibold text-white shadow-[0_14px_28px_-10px_rgba(34,158,217,0.58),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-105"
-              >
-                <Send className="h-4 w-4" />
-                <span>Получать уведомления в Telegram</span>
-              </a>
-
-              <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-taupe">
-                <BellRing className="h-3.5 w-3.5 shrink-0 text-rose-deep" />
-                <span>
-                  Пришлём подтверждение и напомним за 24, 8 и 2 часа до визита
-                </span>
-              </p>
-            </div>
+            {/* Admin confirmation note */}
+            <p className="mt-4 rounded-2xl border border-ink/8 bg-linen/70 px-4 py-3 text-center text-[12px] leading-relaxed text-taupe">
+              Заявка сразу передана администратору студии — мы свяжемся с вами по указанному телефону для подтверждения визита.
+            </p>
 
             <div className="mt-4 flex items-center gap-2">
               <button

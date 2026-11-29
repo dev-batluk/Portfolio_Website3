@@ -8,7 +8,6 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "tg:poll": "node scripts/telegram-poll.ts",
     "admin:hash": "node scripts/hash-password.mjs"
   },
   "dependencies": {

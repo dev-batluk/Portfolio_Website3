@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Phone, Search, Send } from "lucide-react";
+import { Phone, Search } from "lucide-react";
 import type { ClientSummary } from "@/lib/db/types";
 import { formatPrice, formatRussianDate } from "@/lib/time";
 import { ClientHistoryDrawer } from "./ClientHistoryDrawer";
@@ -46,7 +46,7 @@ export function ClientsDirectory() {
           База клиентов
         </h2>
         <p className="text-[12px] text-taupe">
-          История посещений, сумма завершённых визитов и статус Telegram
+          История посещений и сумма завершённых визитов
         </p>
       </div>
 
@@ -93,12 +93,6 @@ export function ClientsDirectory() {
                     {client.clientPhone}
                   </p>
                 </div>
-                {client.hasTelegram && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#229ED9]/12 px-2 py-0.5 text-[11px] font-medium text-[#1b7fb0]">
-                    <Send className="h-3 w-3" />
-                    ТГ
-                  </span>
-                )}
               </div>
 
               <div className="flex w-full items-center justify-between border-t border-ink/6 pt-2.5 text-[12px] tabular-nums">

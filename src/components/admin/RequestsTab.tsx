@@ -6,7 +6,6 @@ import {
   CalendarClock,
   Check,
   Phone,
-  Send,
   XCircle,
 } from "lucide-react";
 import type { EnrichedBooking, Master } from "@/lib/db/types";
@@ -68,15 +67,10 @@ export function RequestsTab({ masters, onDataChanged }: RequestsTabProps) {
       });
       const json = (await res.json()) as {
         success: boolean;
-        data?: { telegramNotice?: string | null };
       };
       if (json.success) {
         showToast(
-          action === "confirm"
-            ? json.data?.telegramNotice
-              ? "Заявка подтверждена · Клиенту отправлено сообщение в Telegram"
-              : "Заявка подтверждена"
-            : "Запись отменена",
+          action === "confirm" ? "Заявка подтверждена" : "Запись отменена",
         );
         await load();
         onDataChanged();
@@ -178,14 +172,6 @@ export function RequestsTab({ masters, onDataChanged }: RequestsTabProps) {
                   >
                     {b.status === "pending" ? "Ожидает подтверждения" : "Подтверждена"}
                   </span>
-                  {b.telegramChatId ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#229ED9]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#1b7fb0]">
-                      <Send className="h-3 w-3" />
-                      ТГ подключён
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-taupe/80">ТГ не привязан</span>
-                  )}
                 </div>
 
                 <div>

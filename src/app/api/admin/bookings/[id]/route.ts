@@ -8,11 +8,6 @@ import {
   sanitizeText,
   validIsoDateSchema,
 } from "@/lib/security";
-import {
-  notifyBookingCancelled,
-  notifyBookingConfirmed,
-  notifyBookingRescheduled,
-} from "@/lib/telegram";
 
 const patchBookingSchema = z.object({
   action: z
@@ -87,7 +82,6 @@ export async function PATCH(
     return apiError("NOT_FOUND", "Запись не найдена", 404);
   }
 
-  const settings = await dbRepo.getSettings();
   const data = parsed.data;
   const action =
     data.action ??
@@ -105,8 +99,6 @@ export async function PATCH(
                 ? "edit_price"
                 : "update_comment");
 
-  let telegramNotice: string | null = null;
-
   if (action === "reschedule") {
     if (!data.date || data.startMinutes === undefined) {
       return apiError("VALIDATION_ERROR", "Укажите новую дату и время", 400);
@@ -121,16 +113,7 @@ export async function PATCH(
     if (!res.ok) {
       return apiError(res.code, res.message, res.code === "SLOT_TAKEN" ? 409 : 400);
     }
-    if (res.booking.telegramChatId) {
-      const tgRes = await notifyBookingRescheduled(
-        res.booking,
-        res.previousDate,
-        res.previousStartMinutes,
-        settings,
-      );
-      telegramNotice = tgRes.status;
-    }
-    return apiOk({ booking: res.booking, telegramNotice });
+    return apiOk({ booking: res.booking });
   }
 
   if (action === "confirm") {
@@ -139,11 +122,7 @@ export async function PATCH(
       confirmedAt: existing.confirmedAt ?? new Date().toISOString(),
     });
     if (!updated) return apiError("NOT_FOUND", "Запись не найдена", 404);
-    if (updated.telegramChatId) {
-      const tgRes = await notifyBookingConfirmed(updated, settings);
-      telegramNotice = tgRes.status;
-    }
-    return apiOk({ booking: updated, telegramNotice });
+    return apiOk({ booking: updated });
   }
 
   if (action === "complete") {
@@ -154,7 +133,7 @@ export async function PATCH(
       priceNote:
         data.priceNote !== undefined ? data.priceNote : existing.priceNote,
     });
-    return apiOk({ booking: updated, telegramNotice: null });
+    return apiOk({ booking: updated });
   }
 
   if (action === "edit_price") {
@@ -173,7 +152,7 @@ export async function PATCH(
       priceNote:
         data.priceNote !== undefined ? data.priceNote : existing.priceNote,
     });
-    return apiOk({ booking: updated, telegramNotice: null });
+    return apiOk({ booking: updated });
   }
 
   if (action === "cancel") {
@@ -184,24 +163,20 @@ export async function PATCH(
       cancelReason: reason,
     });
     if (!updated) return apiError("NOT_FOUND", "Запись не найдена", 404);
-    if (updated.telegramChatId) {
-      const tgRes = await notifyBookingCancelled(updated, reason, settings);
-      telegramNotice = tgRes.status;
-    }
-    return apiOk({ booking: updated, telegramNotice });
+    return apiOk({ booking: updated });
   }
 
   if (action === "no_show") {
     const updated = await dbRepo.updateBooking(id, {
       status: "no_show",
     });
-    return apiOk({ booking: updated, telegramNotice: null });
+    return apiOk({ booking: updated });
   }
 
   const updated = await dbRepo.updateBooking(id, {
     adminComment: data.adminComment ?? existing.adminComment,
   });
-  return apiOk({ booking: updated, telegramNotice: null });
+  return apiOk({ booking: updated });
 }
 
 export async function DELETE(

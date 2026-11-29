@@ -17,7 +17,6 @@ export function toPublicSettings(settings: StudioSettings): StudioSettings {
     address: settings.address,
     mapUrl: settings.mapUrl,
     workingHoursLabel: settings.workingHoursLabel,
-    telegramChannelUrl: settings.telegramChannelUrl,
     whatsappUrl: settings.whatsappUrl,
     instagramHandle: settings.instagramHandle,
     legalName: settings.legalName,

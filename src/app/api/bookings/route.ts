@@ -9,7 +9,6 @@ import {
   sanitizeText,
   validIsoDateSchema,
 } from "@/lib/security";
-import { getTelegramDeepLink, notifyAdminNewBooking } from "@/lib/telegram";
 import { addDays, getStudioNow } from "@/lib/time";
 
 const createBookingSchema = z.object({
@@ -96,14 +95,6 @@ export async function POST(request: Request) {
     return apiError(result.code, result.message, status);
   }
 
-  let adminTelegramNotified = false;
-  try {
-    const adminNotify = await notifyAdminNewBooking(result.booking, settings);
-    adminTelegramNotified = adminNotify.deliveredCount > 0;
-  } catch (err) {
-    console.error("Failed to dispatch admin Telegram booking alert:", err);
-  }
-
   return apiOk(
     {
       booking: {
@@ -125,8 +116,6 @@ export async function POST(request: Request) {
         studioAddress: settings.address,
         studioPhone: settings.phone,
       },
-      telegramDeepLink: getTelegramDeepLink(result.booking.publicToken),
-      adminTelegramNotified,
     },
     201,
   );

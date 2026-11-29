@@ -15,7 +15,6 @@ import type {
   Master,
   MasterDateOverride,
   MasterWeeklySchedule,
-  NotificationLog,
   Service,
   StudioSettings,
 } from "@/lib/db/types";
@@ -138,15 +137,9 @@ function buildSeedBookings(settings: StudioSettings): Booking[] {
       priceNote: isCancelled ? null : (pair.priceNote ?? null),
       cancelReason: isCancelled ? "Перенос планов клиента" : null,
       adminComment: null,
-      telegramChatId: idx % 2 === 0 ? `demo_chat_${idx + 1}` : null,
-      telegramUsername: idx % 2 === 0 ? `client_${idx + 1}` : null,
-      telegramLinkedAt: idx % 2 === 0 ? isoNow : null,
       confirmedAt: isoNow,
       completedAt: isCancelled ? null : isoNow,
       cancelledAt: isCancelled ? isoNow : null,
-      reminder24hSentAt: isoNow,
-      reminder8hSentAt: isoNow,
-      reminder2hSentAt: isoNow,
       source: "web",
       createdAt: isoNow,
       updatedAt: isoNow,
@@ -177,15 +170,9 @@ function buildSeedBookings(settings: StudioSettings): Booking[] {
       priceNote: null,
       cancelReason: null,
       adminComment: null,
-      telegramChatId: "demo_chat_today_1",
-      telegramUsername: "liza_g",
-      telegramLinkedAt: isoNow,
       confirmedAt: isoNow,
       completedAt: isoNow,
       cancelledAt: null,
-      reminder24hSentAt: isoNow,
-      reminder8hSentAt: isoNow,
-      reminder2hSentAt: isoNow,
       source: "web",
       createdAt: isoNow,
       updatedAt: isoNow,
@@ -207,15 +194,9 @@ function buildSeedBookings(settings: StudioSettings): Booking[] {
       priceNote: null,
       cancelReason: null,
       adminComment: "Предпочитает зелёный чай с жасмином",
-      telegramChatId: "demo_chat_today_2",
-      telegramUsername: "valeria_n",
-      telegramLinkedAt: isoNow,
       confirmedAt: isoNow,
       completedAt: null,
       cancelledAt: null,
-      reminder24hSentAt: isoNow,
-      reminder8hSentAt: null,
-      reminder2hSentAt: null,
       source: "web",
       createdAt: isoNow,
       updatedAt: isoNow,
@@ -237,15 +218,9 @@ function buildSeedBookings(settings: StudioSettings): Booking[] {
       priceNote: null,
       cancelReason: null,
       adminComment: null,
-      telegramChatId: null,
-      telegramUsername: null,
-      telegramLinkedAt: null,
       confirmedAt: null,
       completedAt: null,
       cancelledAt: null,
-      reminder24hSentAt: null,
-      reminder8hSentAt: null,
-      reminder2hSentAt: null,
       source: "web",
       createdAt: isoNow,
       updatedAt: isoNow,
@@ -270,15 +245,9 @@ function buildSeedBookings(settings: StudioSettings): Booking[] {
       priceNote: null,
       cancelReason: null,
       adminComment: null,
-      telegramChatId: "demo_chat_tmrw_1",
-      telegramUsername: "margo_z",
-      telegramLinkedAt: isoNow,
       confirmedAt: null,
       completedAt: null,
       cancelledAt: null,
-      reminder24hSentAt: null,
-      reminder8hSentAt: null,
-      reminder2hSentAt: null,
       source: "web",
       createdAt: isoNow,
       updatedAt: isoNow,
@@ -300,15 +269,9 @@ function buildSeedBookings(settings: StudioSettings): Booking[] {
       priceNote: null,
       cancelReason: null,
       adminComment: null,
-      telegramChatId: null,
-      telegramUsername: null,
-      telegramLinkedAt: null,
       confirmedAt: isoNow,
       completedAt: null,
       cancelledAt: null,
-      reminder24hSentAt: null,
-      reminder8hSentAt: null,
-      reminder2hSentAt: null,
       source: "admin",
       createdAt: isoNow,
       updatedAt: isoNow,
@@ -332,7 +295,6 @@ function createInitialDbState(): LocalDbState {
     })),
     masterDateOverrides: [],
     bookings: buildSeedBookings(settings),
-    notificationLogs: [],
   };
 }
 
@@ -739,15 +701,9 @@ export const dbRepo = {
         priceNote: null,
         cancelReason: null,
         adminComment: safeComment,
-        telegramChatId: null,
-        telegramUsername: null,
-        telegramLinkedAt: null,
         confirmedAt: initialStatus === "confirmed" ? nowIso : null,
         completedAt: initialStatus === "completed" ? nowIso : null,
         cancelledAt: null,
-        reminder24hSentAt: null,
-        reminder8hSentAt: null,
-        reminder2hSentAt: null,
         source: input.source,
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -834,9 +790,6 @@ export const dbRepo = {
         date: input.date,
         startMinutes: input.startMinutes,
         endMinutes: input.startMinutes + duration,
-        reminder24hSentAt: null,
-        reminder8hSentAt: null,
-        reminder2hSentAt: null,
         updatedAt: new Date().toISOString(),
       };
       state.bookings[idx] = updated;
@@ -848,43 +801,6 @@ export const dbRepo = {
         previousDate,
         previousStartMinutes,
       };
-    });
-  },
-
-  async linkTelegramByToken(params: {
-    publicToken: string;
-    chatId: string;
-    username: string | null;
-  }): Promise<EnrichedBooking | null> {
-    return withWriteLock(async () => {
-      const state = await ensureDbLoaded();
-      const idx = state.bookings.findIndex((b) => b.publicToken === params.publicToken);
-      if (idx === -1) return null;
-
-      const existing = state.bookings[idx]!;
-      if (
-        existing.status === "cancelled" ||
-        existing.status === "completed" ||
-        existing.status === "no_show"
-      ) {
-        return null;
-      }
-
-      if (existing.telegramChatId && existing.telegramChatId !== params.chatId) {
-        return null;
-      }
-
-      const nowIso = new Date().toISOString();
-      const updated: Booking = {
-        ...existing,
-        telegramChatId: params.chatId,
-        telegramUsername: params.username ? sanitizeText(params.username).slice(0, 64) : null,
-        telegramLinkedAt: existing.telegramLinkedAt ?? nowIso,
-        updatedAt: nowIso,
-      };
-      state.bookings[idx] = updated;
-      await persistDbState(state);
-      return enrichBooking(updated, state);
     });
   },
 
@@ -908,7 +824,6 @@ export const dbRepo = {
           totalSpent:
             raw.status === "completed" ? (raw.finalPrice ?? raw.basePrice) : 0,
           lastVisitDate: raw.status === "completed" ? raw.date : null,
-          hasTelegram: Boolean(raw.telegramChatId),
           bookings: [enriched],
         });
       } else {
@@ -922,9 +837,6 @@ export const dbRepo = {
         }
         if (raw.status === "cancelled" || raw.status === "no_show") {
           existing.cancelledVisits += 1;
-        }
-        if (raw.telegramChatId) {
-          existing.hasTelegram = true;
         }
         existing.bookings.push(enriched);
       }
@@ -1051,30 +963,6 @@ export const dbRepo = {
       byMaster,
       completedBookings: completed,
     };
-  },
-
-  async addNotificationLog(
-    log: Omit<NotificationLog, "id" | "createdAt">,
-  ): Promise<NotificationLog> {
-    return withWriteLock(async () => {
-      const state = await ensureDbLoaded();
-      const entry: NotificationLog = {
-        ...log,
-        id: `log-${generateToken(6)}`,
-        createdAt: new Date().toISOString(),
-      };
-      state.notificationLogs.unshift(entry);
-      if (state.notificationLogs.length > 200) {
-        state.notificationLogs = state.notificationLogs.slice(0, 200);
-      }
-      await persistDbState(state);
-      return entry;
-    });
-  },
-
-  async listNotificationLogs(limit = 50): Promise<NotificationLog[]> {
-    const state = await readDbState();
-    return state.notificationLogs.slice(0, limit);
   },
 
   async deleteBookingForTest(id: string): Promise<boolean> {

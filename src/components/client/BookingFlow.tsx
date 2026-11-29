@@ -44,7 +44,6 @@ export interface CreatedBookingReceipt {
   price: number;
   studioAddress: string;
   studioPhone: string;
-  telegramDeepLink: string;
 }
 
 interface BookingFlowProps {
@@ -384,8 +383,7 @@ export function BookingFlow({
       const json = (await res.json()) as {
         success: boolean;
         data?: {
-          booking: Omit<CreatedBookingReceipt, "telegramDeepLink">;
-          telegramDeepLink: string;
+          booking: CreatedBookingReceipt;
         };
         error?: { code: string; message: string };
       };
@@ -402,10 +400,7 @@ export function BookingFlow({
       }
 
       setConsentAccepted(false);
-      onSuccess({
-        ...json.data.booking,
-        telegramDeepLink: json.data.telegramDeepLink,
-      });
+      onSuccess(json.data.booking);
     } catch {
       setFormError("Ошибка соединения. Пожалуйста, попробуйте ещё раз.");
     } finally {

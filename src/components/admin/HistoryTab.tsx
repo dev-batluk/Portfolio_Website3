@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Phone, Search, Send } from "lucide-react";
+import { Phone, Search } from "lucide-react";
 import type { ClientSummary, EnrichedBooking, Master } from "@/lib/db/types";
 import { addDays, formatPrice, formatRussianDate, getStudioNow, minutesToTime } from "@/lib/time";
 import { ClientHistoryDrawer } from "./ClientHistoryDrawer";
@@ -167,9 +167,6 @@ export function HistoryTab({ masters }: HistoryTabProps) {
                     >
                       {st.label}
                     </span>
-                    {b.telegramChatId && (
-                      <Send className="h-3.5 w-3.5 text-[#229ED9]" />
-                    )}
                   </div>
                   <p className="text-[15px] font-semibold text-ink">
                     {b.clientName}{" "}
